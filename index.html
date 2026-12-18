@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPU Task Scheduling Simulator</title>
+<style>
+:root{--bg:#0b1020;--panel:#131c31;--panel2:#18243c;--text:#edf3ff;--muted:#9aabc7;--accent:#7c9cff;--line:#293752;--green:#51d6a2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#1a2c50 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.55 Inter,Segoe UI,Arial,sans-serif}
+.wrap{max-width:1150px;margin:auto;padding:32px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:28px}.brand{font-weight:800;letter-spacing:.4px}.badge{border:1px solid #365078;color:#bcd0ff;background:#172847;border-radius:30px;padding:7px 12px;font-size:12px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:10px 0 12px;letter-spacing:-1.5px}.grad{background:linear-gradient(90deg,#9bb5ff,#6fe3c0);-webkit-background-clip:text;background-clip:text;color:transparent}.sub{color:var(--muted);max-width:700px;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:18px}.card{background:linear-gradient(180deg,#17233a,#111a2d);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 14px 35px #0002}.card h2{font-size:18px;margin:0 0 16px}.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}input,select{width:100%;background:#0d1628;border:1px solid #31415e;border-radius:9px;padding:11px;color:var(--text);outline:none}input:focus,select:focus{border-color:var(--accent)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button{border:0;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer;background:var(--accent);color:#081126}button.secondary{background:#263653;color:#e5edff;border:1px solid #3b4e70}button:hover{filter:brightness(1.1)}.algo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.algo label{background:#0d1628;border:1px solid #31415e;padding:11px;border-radius:10px;color:#dce7ff;display:flex;align-items:center;gap:8px;font-size:13px}.algo input{width:auto;accent-color:#829eff}
+.tablewrap{overflow:auto;margin-top:17px}table{width:100%;border-collapse:collapse;min-width:430px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{color:#9fb3d5;font-weight:600}td button{padding:5px 9px;font-size:11px;background:#3a2636;color:#ffc5d2}
+.full{margin-top:18px}.results{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.stat{background:#0d1628;border:1px solid var(--line);padding:14px;border-radius:12px}.stat small{color:var(--muted);display:block}.stat strong{font-size:23px}.gantt{display:flex;overflow-x:auto;gap:4px;padding:12px 0 4px}.block{min-width:58px;flex:1;text-align:center;border-radius:8px;padding:10px 5px;color:#071326;font-weight:800;font-size:12px}.block small{display:block;font-weight:600;opacity:.75}.timeline{display:flex;gap:4px;color:var(--muted);font-size:11px}.timeline span{min-width:58px;flex:1}.hint{color:var(--muted);font-size:12px}.notice{color:#ffc978;font-size:13px;min-height:20px}
+footer{text-align:center;color:#7184a4;font-size:12px;margin-top:32px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.results{grid-template-columns:1fr 1fr}}@media(max-width:440px){.results{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}}
+</style></head>
+<body><main class="wrap">
+<div class="top"><div class="brand">◈ CPU LAB <span style="color:#8093b6;font-weight:500">/ SCHEDULING SIMULATOR</span></div><span class="badge">OPERATING SYSTEMS • INTERACTIVE DEMO</span></div>
+<h1>Understand how your <span class="grad">CPU schedules</span> processes.</h1>
+<p class="sub">Add processes, choose a scheduling algorithm, and visualize execution with a Gantt chart. Compare waiting time and turnaround time instantly.</p>
+<div class="grid">
+<section class="card"><h2>01 / Add processes</h2><div class="formgrid">
+<div><label for="pid">Process ID</label><input id="pid" value="P1" maxlength="8"></div>
+<div><label for="arrival">Arrival time</label><input id="arrival" type="number" min="0" value="0"></div>
+<div><label for="burst">Burst time</label><input id="burst" type="number" min="1" value="5"></div>
+<div><label for="priority">Priority (lower = higher)</label><input id="priority" type="number" min="1" value="1"></div></div>
+<div class="actions"><button id="add">＋ Add process</button><button class="secondary" id="sample">Load sample data</button><button class="secondary" id="clear">Clear all</button></div>
+<div class="tablewrap"><table><thead><tr><th>PID</th><th>Arrival</th><th>Burst</th><th>Priority</th><th></th></tr></thead><tbody id="processRows"></tbody></table></div><p class="hint">Add at least one process. Process IDs must be unique; burst time must be greater than zero.</p></section>
+<section class="card"><h2>02 / Choose algorithm</h2><div class="algo">
+<label><input type="radio" name="algo" value="fcfs" checked> First Come First Served</label>
+<label><input type="radio" name="algo" value="sjf"> Shortest Job First</label>
+<label><input type="radio" name="algo" value="priority"> Priority Scheduling</label>
+<label><input type="radio" name="algo" value="rr"> Round Robin</label></div>
+<div id="quantumBox" style="margin-top:14px;display:none"><label for="quantum">Time quantum</label><input id="quantum" type="number" min="1" value="2"></div>
+<div class="actions"><button id="run">Run simulation →</button></div><p class="notice" id="notice" role="status"></p>
+<div class="hint">FCFS, SJF and Priority are non-preemptive. Round Robin is preemptive and uses the selected time quantum. Lower priority number means higher priority.</div></section></div>
+<section class="card full"><h2>03 / Execution timeline</h2><p class="hint" id="empty">Run the simulation to generate a Gantt chart.</p><div id="gantt" class="gantt"></div><div id="ticks" class="timeline"></div></section>
+<section class="card full"><h2>04 / Performance report</h2><div class="results"><div class="stat"><small>Average waiting time</small><strong id="avgWait">—</strong></div><div class="stat"><small>Average turnaround time</small><strong id="avgTurn">—</strong></div><div class="stat"><small>Total CPU time</small><strong id="totalTime">—</strong></div></div>
+<div class="tablewrap"><table><thead><tr><th>Process</th><th>Completion</th><th>Turnaround</th><th>Waiting</th></tr></thead><tbody id="resultRows"><tr><td colspan="4" class="hint">No results yet.</td></tr></tbody></table></div></section>
+<footer>CPU Task Scheduling Simulator · Educational project · Built with HTML, CSS and JavaScript</footer>
+</main>
+<script>
+let processes=[{pid:"P1",arrival:0,burst:5,priority:2},{pid:"P2",arrival:1,burst:3,priority:1},{pid:"P3",arrival:2,burst:8,priority:3},{pid:"P4",arrival:3,burst:6,priority:2}];
+const $=id=>document.getElementById(id), colors=["#8db4ff","#7de0c1","#ffc77d","#d5a6ff","#ff9eaf","#9ed7ee","#c8df83"];
+function render(){ $("processRows").innerHTML=processes.map((p,i)=>`<tr><td><b>${p.pid}</b></td><td>${p.arrival}</td><td>${p.burst}</td><td>${p.priority}</td><td><button onclick="removeProcess(${i})">Remove</button></td></tr>`).join("")||'<tr><td colspan="5" class="hint">No processes added.</td></tr>'; }
+window.removeProcess=i=>{processes.splice(i,1);render()};
+$("add").onclick=()=>{let pid=$("pid").value.trim(),arrival=+$("arrival").value,burst=+$("burst").value,priority=+$("priority").value;if(!pid||processes.some(p=>p.pid===pid)||!Number.isInteger(arrival)||arrival<0||!Number.isInteger(burst)||burst<1||!Number.isInteger(priority)||priority<1){$("notice").textContent="Enter a unique PID, arrival ≥ 0, burst ≥ 1 and priority ≥ 1.";return}processes.push({pid,arrival,burst,priority});$("pid").value="P"+(processes.length+1);$("notice").textContent="Process added.";render()};
+$("sample").onclick=()=>{processes=[{pid:"P1",arrival:0,burst:5,priority:2},{pid:"P2",arrival:1,burst:3,priority:1},{pid:"P3",arrival:2,burst:8,priority:3},{pid:"P4",arrival:3,burst:6,priority:2}];render();$("notice").textContent="Sample data loaded."};
+$("clear").onclick=()=>{processes=[];render();$("gantt").innerHTML="";$("ticks").innerHTML="";$("resultRows").innerHTML='<tr><td colspan="4" class="hint">No results yet.</td></tr>';["avgWait","avgTurn","totalTime"].forEach(id=>$(id).textContent="—");$("empty").style.display="block"};
+document.querySelectorAll('input[name="algo"]').forEach(x=>x.onchange=()=>{$("quantumBox").style.display=x.value==="rr"&&x.checked?"block":document.querySelector('input[name="algo"]:checked').value==="rr"?"block":"none"});
+function simulate(){let algo=document.querySelector('input[name="algo"]:checked').value,quantum=+$("quantum").value;if(!processes.length){$("notice").textContent="Please add at least one process.";return}if(algo==="rr"&&(!Number.isInteger(quantum)||quantum<1)){$("notice").textContent="Time quantum must be a positive integer.";return}
+let ps=processes.map(p=>({...p,remaining:p.burst})),segments=[],time=0,done=0,completion={};const add=(p,start,end)=>{if(end>start)segments.push({pid:p?.pid||"Idle",start,end})};
+if(algo==="rr"){let queue=[],arr=ps.slice().sort((a,b)=>a.arrival-b.arrival),idx=0;while(done<ps.length){while(idx<arr.length&&arr[idx].arrival<=time)queue.push(arr[idx++]);if(!queue.length){let next=arr[idx];add(null,time,next.arrival);time=next.arrival;continue}let p=queue.shift(),run=Math.min(quantum,p.remaining),start=time;time+=run;p.remaining-=run;add(p,start,time);while(idx<arr.length&&arr[idx].arrival<=time)queue.push(arr[idx++]);if(p.remaining>0)queue.push(p);else{completion[p.pid]=time;done++}}}
+else{let pending=ps.slice();while(pending.length){let ready=pending.filter(p=>p.arrival<=time);if(!ready.length){let next=Math.min(...pending.map(p=>p.arrival));add(null,time,next);time=next;continue}ready.sort((a,b)=>algo==="fcfs"?(a.arrival-b.arrival||a.pid.localeCompare(b.pid)):algo==="sjf"?(a.burst-b.burst||a.arrival-b.arrival): (a.priority-b.priority||a.arrival-b.arrival));let p=ready[0],start=time;time+=p.burst;add(p,start,time);completion[p.pid]=time;pending=pending.filter(x=>x!==p)}}
+let rows=ps.map(p=>{let turnaround=completion[p.pid]-p.arrival,waiting=turnaround-p.burst;return{...p,completion:completion[p.pid],turnaround,waiting}}),avg=(key)=>rows.reduce((s,p)=>s+p[key],0)/rows.length;
+$("gantt").innerHTML=segments.map((s,i)=>`<div class="block" style="background:${s.pid==="Idle"?"#718096":colors[ps.findIndex(p=>p.pid===s.pid)%colors.length]};flex:${s.end-s.start}"><span>${s.pid}</span><small>${s.start} – ${s.end}</small></div>`).join("");$("ticks").innerHTML=segments.map(s=>`<span>${s.start}</span>`).join("")+`<span>${segments.at(-1).end}</span>`;$("empty").style.display="none";
+$("resultRows").innerHTML=rows.map(p=>`<tr><td><b>${p.pid}</b></td><td>${p.completion}</td><td>${p.turnaround}</td><td>${p.waiting}</td></tr>`).join("");$("avgWait").textContent=avg("waiting").toFixed(2);$("avgTurn").textContent=avg("turnaround").toFixed(2);$("totalTime").textContent=time;$("notice").textContent="Simulation completed successfully."}
+$("run").onclick=simulate;render();
+</script></body></html>
